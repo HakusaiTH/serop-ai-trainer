@@ -4,18 +4,40 @@
     from serop_trainer import launch
     launch()
 """
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 
-def launch(share=False, mount_drive=False, height=1100):
-    """ติดตั้งทุกอย่าง -> เปิดหน้าต่าง GUI ใต้ cell
+def launch(share=False, mount_drive=False, height=1250):
+    """ติดตั้งทุกอย่าง (แสดงการ์ดความคืบหน้าใต้ cell) -> เปิดหน้าต่าง GUI ใต้ cell
 
-    share=True      ได้ลิงก์สาธารณะ *.gradio.live (เปิดจากเครื่อง/มือถืออื่นได้ — ใครมีลิงก์ก็ใช้ได้ 1 สัปดาห์)
+    share=True       ได้ลิงก์สาธารณะ *.gradio.live (เปิดจากเครื่อง/มือถืออื่นได้ — ใครมีลิงก์ก็ใช้ได้ 1 สัปดาห์)
     mount_drive=True เปิด Google Drive (อ่าน zip จาก Drive + เก็บสำเนาโมเดลไว้ใน MyDrive/serop_models/)
     """
     from .setup_env import install
+    from .theme import install_card
 
-    env = install()
+    try:
+        from IPython.display import HTML, display
+
+        card = display(HTML(install_card([])), display_id=True)
+    except Exception:  # noqa: BLE001 — ไม่ได้อยู่ใน notebook
+        card = None
+
+    steps = []
+
+    def progress(s):
+        steps[:] = s
+        if card:
+            card.update(HTML(install_card(s)))
+
+    try:
+        env = install(progress if card else None)
+    except Exception as e:
+        if card:
+            card.update(HTML(install_card(steps, error=str(e))))
+        raise
+    if card:
+        card.update(HTML(install_card(steps, done=True)))
     if mount_drive:
         from google.colab import drive
 

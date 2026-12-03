@@ -27,29 +27,42 @@ def _pip(*args):
         raise RuntimeError("pip install " + " ".join(args) + " ไม่สำเร็จ (ดูข้อความด้านบน)")
 
 
-def _step(msg):
-    print(f"  • {msg}", flush=True)
+STEPS = ["หน้าต่าง GUI (gradio)", "ESP-PPQ — แปลงโมเดลเป็น int8 ของ ESP", "esp-detection + ultralytics + onnx",
+         "ฟอนต์ไทยสำหรับกราฟ", "ตรวจความพร้อม (PyTorch, GPU)"]
 
 
-def install():
+def install(progress=None):
+    """progress(steps): steps = [(ชื่อ, ""|"run"|"ok")] — เรียกทุกครั้งที่ขั้นเปลี่ยน (ใช้วาดการ์ดใต้ cell)"""
     py = sys.version_info
     t0 = time.time()
-    print(f"⏳ ติดตั้ง (Python {py.major}.{py.minor}) ...", flush=True)
-    if not os.path.exists(STAMP):
-        _step("gradio (หน้าต่าง GUI)")
+    state = [[name, ""] for name in STEPS]
+
+    def step(i):
+        for k in range(len(state)):
+            state[k][1] = "ok" if k < i else ("run" if k == i else "")
+        if progress:
+            progress([tuple(x) for x in state])
+        elif i < len(state):
+            print(f"  • {state[i][0]}", flush=True)
+
+    fresh = not os.path.exists(STAMP)
+    step(0)
+    if fresh:
         _pip(GRADIO)
-        _step("esp-ppq (แปลงโมเดลเป็น int8 ของ ESP)")
+    step(1)
+    if fresh:
         _pip(*(["--ignore-requires-python"] if py >= (3, 13) else []), "esp-ppq")
-        _step("esp-detection + ultralytics + onnx (ตรวจจับวัตถุ)")
+    step(2)
+    if fresh:
         if not os.path.isdir(ESPDET_DIR):
             subprocess.run(["git", "clone", "-q", "https://github.com/espressif/esp-detection.git", ESPDET_DIR], check=True)
         subprocess.run(["git", "-C", ESPDET_DIR, "checkout", "-q", ESPDET_REF], check=True)
         _pip(ULTRALYTICS, "onnx", "onnxsim>=0.7", "onnxruntime")  # onnxsim 0.4.x ไม่มี wheel ของ Python 3.12
-        _step("ฟอนต์ไทยสำหรับกราฟ")
+    step(3)
+    if fresh:
         subprocess.run("apt-get -qq install -y fonts-thai-tlwg > /dev/null 2>&1", shell=True)
         open(STAMP, "w").write("ok")
-    else:
-        _step("ติดตั้งไว้แล้วใน session นี้ — ข้าม")
+    step(4)
 
     from importlib.metadata import version as pkg_version
 
@@ -88,6 +101,7 @@ def install():
                                  capture_output=True, text=True).stdout.strip(),
         "gpu": gpu,
     }
+    step(len(STEPS))
     print(f"✅ พร้อม ({time.time() - t0:.0f} วินาที) — torch {env['torch']} | esp-ppq {env['esp_ppq']} | "
           f"ultralytics {env['ultralytics']} | gradio {env['gradio']} | GPU: {gpu or 'ไม่มี ⚠️'}", flush=True)
     return env

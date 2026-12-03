@@ -34,6 +34,7 @@ class Job:
         self.result = None
         self.history = []  # (epoch, ชุด, ค่า)
         self.t0 = time.time()
+        self.t1 = None  # เวลาที่งานจบ (หยุดนับเวลา)
         self.version = getattr(self, "version", 0) + 1
 
     @property
@@ -102,6 +103,7 @@ class Job:
                 self.status = "error"
             finally:
                 ul.handlers = old
+                self.t1 = time.time()
                 self.version += 1
 
         self.thread = threading.Thread(target=target, daemon=True)
@@ -124,8 +126,8 @@ class _Stream:
         return False
 
 
-def elapsed(t0):
-    s = int(time.time() - t0)
+def elapsed(t0, t1=None):
+    s = int((t1 or time.time()) - t0)
     return f"{s // 3600}:{s // 60 % 60:02d}:{s % 60:02d}" if s >= 3600 else f"{s // 60}:{s % 60:02d}"
 
 

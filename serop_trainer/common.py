@@ -96,7 +96,7 @@ class Job:
                     self.result = fn(self)
                 self.progress = 1.0
                 self.status = "done"
-                self.log(f"✅ เสร็จ ({elapsed(self.t0)})")
+                self.log(f"[เสร็จ] ({elapsed(self.t0)})")
             except Exception as e:  # noqa: BLE001 — แสดงทุกข้อผิดพลาดในหน้าต่าง
                 self.error = f"{type(e).__name__}: {e}"
                 self.write(traceback.format_exc())

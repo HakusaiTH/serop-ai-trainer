@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 from .common import SEED, TARGET, WORK, grid
+from .icons import TIP, WARN
 from .setup_env import ESPDET_DIR
 
 DEFAULTS = dict(size="224x224", epochs=300, batch=32, patience=60, pretrained=True)
@@ -77,7 +78,7 @@ def train(job, ds, cfg, out_dir):
     def on_train_epoch_end(trainer):
         if job.stop_req and not trainer.stop:
             trainer.stop = True  # ultralytics ทำ validate + บันทึก best.pt ของ epoch นี้แล้วหยุด
-            job.log("■ หยุดตามที่สั่ง — ใช้ผลที่ดีที่สุดจนถึงตอนนี้")
+            job.log("[หยุด] หยุดตามที่สั่ง — ใช้ผลที่ดีที่สุดจนถึงตอนนี้")
 
     def on_fit_epoch_end(trainer):
         ep = trainer.epoch + 1
@@ -222,9 +223,9 @@ def train(job, ds, cfg, out_dir):
 
     tips = []
     if worst < 0.95:
-        tips.append("⚠️ int8 ต่างจาก float มาก (cosine < 0.95): ผลบนบอร์ดอาจแย่กว่าบน PC — ลองเพิ่มภาพหลากหลายขึ้น")
+        tips.append(f"{WARN} int8 ต่างจาก float มาก (cosine < 0.95): ผลบนบอร์ดอาจแย่กว่าบน PC — ลองเพิ่มภาพหลากหลายขึ้น")
     if map50 < 0.5:
-        tips.append("💡 mAP50 ต่ำ: เพิ่มภาพ/กรอบ, ตรวจกรอบให้แนบวัตถุ, เปิด 'เริ่มจากน้ำหนักของ Espressif', หรือเพิ่ม epoch")
+        tips.append(f"{TIP} mAP50 ต่ำ: เพิ่มภาพ/กรอบ, ตรวจกรอบให้แนบวัตถุ, เปิด 'เริ่มจากน้ำหนักของ Espressif', หรือเพิ่ม epoch")
     info = (f"task=detection\nclasses={classes}\ninput={H}x{W}\ntarget={TARGET}\n"
             f"map50={map50:.4f}\nmap50_95={map5095:.4f}\npretrained={pretrained}\n")
     summary = (f"### ตรวจจับวัตถุ — {len(classes)} คลาส, ภาพ {H}×{W}\n"

@@ -102,6 +102,6 @@ def install(progress=None):
         "gpu": gpu,
     }
     step(len(STEPS))
-    print(f"✅ พร้อม ({time.time() - t0:.0f} วินาที) — torch {env['torch']} | esp-ppq {env['esp_ppq']} | "
-          f"ultralytics {env['ultralytics']} | gradio {env['gradio']} | GPU: {gpu or 'ไม่มี ⚠️'}", flush=True)
+    print(f"[พร้อม] ({time.time() - t0:.0f} วินาที) — torch {env['torch']} | esp-ppq {env['esp_ppq']} | "
+          f"ultralytics {env['ultralytics']} | gradio {env['gradio']} | GPU: {gpu or 'ไม่มี (!)'}", flush=True)
     return env

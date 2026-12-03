@@ -1,4 +1,4 @@
-"""หน้าต่าง GUI (Gradio) หน้าตาแบบเว็บ SEROP: ① ข้อมูล → ② เทรน → ③ ผลลัพธ์ → ④ ลองใช้"""
+"""หน้าต่าง GUI (Gradio) หน้าตาแบบเว็บ SEROP: ข้อมูล → เทรน → ผลลัพธ์ → ลองใช้ (ไอคอน Lucide ไม่ใช้อีโมจิ)"""
 import html
 import os
 import shutil
@@ -12,6 +12,7 @@ from . import cls as CLS
 from . import data as D
 from . import det as DET
 from . import theme as TH
+from .theme import ico
 from .common import WORK, Job, elapsed
 
 MODEL_ROOT = Path("/content/esp_model")
@@ -19,16 +20,16 @@ DRIVE_DIR = Path("/content/drive/MyDrive/serop_models")
 
 S = SimpleNamespace(ds=None, job=Job(), test=None, result=None)
 
-TASKS = [("🏷️  จำแนกภาพ — ทั้งภาพเป็นอะไร", "cls"), ("🎯  ตรวจจับวัตถุ — มีอะไร อยู่ตรงไหน", "det")]
-CLS_SIZES = [("96 × 96 · เร็วสุด ~80 ms", 96), ("128 × 128 · สมดุล ~130 ms ⭐", 128),
+TASKS = [("จำแนกภาพ — ทั้งภาพเป็นอะไร", "cls"), ("ตรวจจับวัตถุ — มีอะไร อยู่ตรงไหน", "det")]
+CLS_SIZES = [("96 × 96 · เร็วสุด ~80 ms", 96), ("128 × 128 · สมดุล ~130 ms", 128),
              ("160 × 160 · ~200 ms", 160), ("224 × 224 · แม่นสุด ~440 ms", 224)]
-DET_SIZES = [("224 × 224 — มาตรฐาน esp-detection (~130 ms) ⭐", "224x224"),
+DET_SIZES = [("224 × 224 — มาตรฐาน esp-detection (~130 ms) · แนะนำ", "224x224"),
              ("192 × 256 — สัดส่วน 4:3 เท่ากล้อง ไม่มีขอบเทา", "192x256"),
              ("160 × 160 — เร็วขึ้น แต่วัตถุเล็กหายง่าย", "160x160"), ("192 × 192", "192x192"),
              ("256 × 256", "256x256"), ("224 × 288", "224x288")]
 NEXT_STEPS = """
 <div class='hint' style='font-size:14px;line-height:1.7'>
-<b>นำไปใช้กับบอร์ด</b><br>
+{icon}<b>นำไปใช้กับบอร์ด</b><br>
 1. ดาวน์โหลด zip ด้านบน → แตกไว้ที่ <code>02_Software/01_ESP/02_ESP-AI/main/model/</code> (ได้โฟลเดอร์ <code>{kind}/</code> มี <code>model.espdl</code> + <code>labels.txt</code>)<br>
 2. <code>idf.py build flash</code> → เปิด SEROP AI Studio เลือกโหมดที่หน้า <b>กล้อง</b> (ฝังจำแนกภาพ + ตรวจจับพร้อมกันได้)<br>
 3. ตอนบอร์ดโหลดโมเดลจะรัน self-test เทียบกับผลบน PC — ดูผลที่การ์ด <b>บอร์ด</b> ในแอป{drive}
@@ -38,15 +39,15 @@ NEXT_STEPS = """
 # ---------------------------------------------------------------- ① ข้อมูล
 
 def _sources(is_cls):
-    s = [("📤 อัปโหลด zip", "upload"), ("☁️ Google Drive", "drive")]
-    return s + [("🌼 ชุดตัวอย่าง (ดอกไม้)", "demo")] if is_cls else s
+    s = [("อัปโหลด zip", "upload"), ("Google Drive", "drive")]
+    return s + [("ชุดตัวอย่าง (ดอกไม้)", "demo")] if is_cls else s
 
 
 def on_task(task):
     is_cls = task == "cls"
     return (gr.update(visible=is_cls), gr.update(visible=not is_cls),
             gr.update(choices=_sources(is_cls), value="upload"),
-            gr.update(label="📦 " + ("dataset.zip — SEROP AI Studio › ส่งออก › Classification" if is_cls
+            gr.update(label=("dataset.zip — SEROP AI Studio › ส่งออก › Classification" if is_cls
                                      else "yolo.zip — SEROP AI Studio › ส่งออก › Detection")))
 
 
@@ -64,7 +65,7 @@ def on_prepare(task, src, files, drive_glob):
         S.ds = D.prepare(task, zips, demo=src == "demo")
     except Exception as e:  # noqa: BLE001
         raise gr.Error(str(e)) from e
-    return (S.ds.summary + "\n\n**พร้อมแล้ว** ➡️ ไปขั้น **② เทรน**", gr.update(value=S.ds.previews, visible=True),
+    return (S.ds.summary + "\n\n**พร้อมแล้ว** — ไปแท็บ **เทรน** ต่อได้เลย", gr.update(value=S.ds.previews, visible=True),
             gr.update(interactive=True), gr.update(visible=False))
 
 
@@ -96,7 +97,7 @@ def _pipeline(ds, cfg):
 def on_start(task, img_size, hflip, ep_head, ep_ft, tqt, det_size, det_epochs, det_batch, det_patience, det_pre):
     ds = S.ds
     if ds is None:
-        raise gr.Error("ยังไม่ได้เตรียมข้อมูล — ไปขั้น ① ข้อมูล ก่อน")
+        raise gr.Error("ยังไม่ได้เตรียมข้อมูล — ไปแท็บ ข้อมูล ก่อน")
     if ds.task != task:
         raise gr.Error("เปลี่ยนงานหลังเตรียมข้อมูลแล้ว — กด 'เตรียมข้อมูล' ใหม่")
     if S.job.running:
@@ -113,7 +114,7 @@ def on_start(task, img_size, hflip, ep_head, ep_ft, tqt, det_size, det_epochs, d
 def on_stop():
     if S.job.running:
         S.job.stop_req = True
-        S.job.log("■ ขอหยุด — รอจบรอบปัจจุบัน แล้วจะ export ผลที่ดีที่สุดให้")
+        S.job.log("[หยุด] ขอหยุด — รอจบรอบปัจจุบัน แล้วจะ export ผลที่ดีที่สุดให้")
     return gr.update(interactive=False)
 
 
@@ -121,8 +122,9 @@ def _dash(job):
     """แดชบอร์ด: สถานะ + แถบความคืบหน้า + 4 ช่องตัวเลข"""
     if job.status == "idle":
         return TH.empty("mascot_think.webp", "พร้อมเทรนเมื่อเตรียมข้อมูลแล้ว",
-                        "ทำขั้น <b>① ข้อมูล</b> → ตั้งค่าด้านซ้าย (ค่าที่ติด ⭐ คือค่าแนะนำ) → กด <b>▶ เริ่มเทรน</b>")
-    label = {"running": "⏳ กำลังทำงาน", "done": "✅ เสร็จแล้ว", "error": "❌ ไม่สำเร็จ"}[job.status]
+                        f"ทำแท็บ <b>ข้อมูล</b> → ตั้งค่าด้านซ้าย (ค่าที่มีป้าย <b>แนะนำ</b>) → กด <b>{ico('play')} เริ่มเทรน</b>")
+    label = {"running": ico("loader-circle", "spin") + "กำลังทำงาน", "done": ico("circle-check") + "เสร็จแล้ว",
+             "error": ico("circle-x") + "ไม่สำเร็จ"}[job.status]
     pct = int(job.progress * 100)
     with job.lock:
         hist = list(job.history)
@@ -173,16 +175,16 @@ def on_tick(seen):
         if job.status == "done":
             r = job.result
             S.result, S.test = r, r["test"]
-            banner = TH.empty("mascot_cheer.webp", "เทรนเสร็จแล้ว! 🎉",
+            banner = TH.empty("mascot_cheer.webp", "เทรนเสร็จแล้ว!",
                               f"ใช้เวลา {elapsed(job.t0, job.t1)} · ได้ไฟล์ <b>{Path(r['zip']).name}</b> พร้อมใส่บอร์ด · "
-                              "ลองโมเดลกับภาพของเราได้ที่ขั้น <b>④ ลองใช้</b>")
-            drive = f"<br>☁️ สำเนาใน Google Drive: <code>{html.escape(r['drive'])}</code>" if r.get("drive") else ""
-            res_md, res_next = r["summary"], NEXT_STEPS.format(kind=r["kind"], drive=drive)
+                              "ลองโมเดลกับภาพของเราได้ที่แท็บ <b>ลองใช้</b>", icon="party-popper")
+            drive = f"<br>{ico('cloud')} สำเนาใน Google Drive: <code>{html.escape(r['drive'])}</code>" if r.get("drive") else ""
+            res_md, res_next = r["summary"], NEXT_STEPS.format(kind=r["kind"], drive=drive, icon=ico("cpu"))
             res_file, res_gal = gr.update(value=r["zip"], visible=True), gr.update(value=r["images"], visible=True)
             tabs = gr.Tabs(selected="result")
         else:
             banner = TH.empty("mascot_think.webp", "เทรนไม่สำเร็จ",
-                              f"<code>{html.escape(job.error)}</code><br>ดูรายละเอียดใน log ที่ขั้น ② เทรน")
+                              f"<code>{html.escape(job.error)}</code><br>ดูรายละเอียดใน log ที่แท็บ เทรน", icon="triangle-alert")
             res_md = ""
     return [*out, banner, res_md, res_next, res_file, res_gal, tabs, start, stop, seen]
 
@@ -209,20 +211,20 @@ def build(env):
         gr.HTML(TH.hero(env))
         with gr.Tabs() as tabs:
             # ---------------- ① ข้อมูล
-            with gr.Tab("① ข้อมูล", id="data"):
+            with gr.Tab("ข้อมูล", id="data"):
                 with gr.Row(equal_height=False):
                     with gr.Column(scale=5, elem_classes="card"):
                         gr.HTML(TH.sec(1, "เลือกงาน"))
                         task = gr.Radio(TASKS, value="cls", show_label=False, elem_classes="choice")
                         gr.HTML(TH.sec(2, "ข้อมูลจาก", "รวมหลาย zip ได้"))
                         src = gr.Radio(_sources(True), value="upload", show_label=False, elem_classes="choice")
-                        files = gr.File(label="📦 dataset.zip — SEROP AI Studio › ส่งออก › Classification",
+                        files = gr.File(label="dataset.zip — SEROP AI Studio › ส่งออก › Classification",
                                         file_count="multiple", file_types=[".zip"], type="filepath", height=150)
                         drive_glob = gr.Textbox("/content/drive/MyDrive/serop/*.zip", label="ไฟล์ใน Google Drive (ใช้ * ได้)",
                                                 visible=False)
-                        gr.HTML("<div class='hint'>💡 คลาสชื่อเดียวกันจากหลาย zip รวมเป็นคลาสเดียว — เช่น zip เดิม + zip คลาส "
+                        gr.HTML(f"<div class='hint'>{ico('lightbulb')} คลาสชื่อเดียวกันจากหลาย zip รวมเป็นคลาสเดียว — เช่น zip เดิม + zip คลาส "
                                 "<code>empty</code> (ฉากว่าง) ช่วยให้โมเดลตอบ 'ไม่มีวัตถุ' ได้</div>")
-                        prep = gr.Button("🔍 เตรียมข้อมูล", variant="primary", size="lg")
+                        prep = gr.Button("เตรียมข้อมูล", variant="primary", size="lg", elem_classes="ib ib-search")
                     with gr.Column(scale=7, elem_classes="card"):
                         gr.HTML(TH.sec(3, "สรุปข้อมูล"))
                         data_empty = gr.HTML(TH.empty("mascot_wave.webp", "ยังไม่มีข้อมูล",
@@ -232,21 +234,21 @@ def build(env):
                         data_gal = gr.Gallery(show_label=False, columns=4, height=330, object_fit="contain", visible=False)
 
             # ---------------- ② เทรน
-            with gr.Tab("② เทรน", id="train"):
+            with gr.Tab("เทรน", id="train"):
                 with gr.Row(equal_height=False):
                     with gr.Column(scale=5, elem_classes="card"):
-                        gr.HTML(TH.sec("⚙", "ตั้งค่า", "ค่า ⭐ = แนะนำ"))
+                        gr.HTML(TH.sec("settings", "ตั้งค่า", "มีค่าแนะนำให้แล้ว"))
                         with gr.Column(visible=True) as g_cls:
-                            gr.HTML("<div class='hint'>🏷️ <b>จำแนกภาพ</b> — MobileNetV2 (เริ่มจาก ImageNet) เทรน 2 ขั้น "
+                            gr.HTML(f"<div class='hint'>{ico('tag')} <b>จำแนกภาพ</b> — MobileNetV2 (เริ่มจาก ImageNet) เทรน 2 ขั้น "
                                     "แล้ว quantize เป็น int8</div>")
                             img_size = gr.Radio(CLS_SIZES, value=128, label="ขนาดภาพเข้าโมเดล (ใหญ่ = แม่นขึ้น แต่ช้าลงบนบอร์ด)",
-                                                elem_classes="choice")
+                                                elem_classes="choice rec")
                             ep_head = gr.Slider(1, 20, 5, step=1, label="ขั้นที่ 1 · รอบเทรนเฉพาะหัว")
                             ep_ft = gr.Slider(0, 60, 15, step=1, label="ขั้นที่ 2 · รอบ fine-tune ทั้งโมเดล")
                             hflip = gr.Checkbox(True, label="สุ่มกลับซ้าย-ขวา (ปิดถ้าซ้าย/ขวามีความหมาย เช่น ลูกศร)")
                             tqt = gr.Checkbox(False, label="ปรับ quantization ละเอียด (TQT) — ใช้เมื่อ int8 ตกมาก, ช้าขึ้น 5–10 นาที")
                         with gr.Column(visible=False) as g_det:
-                            gr.HTML("<div class='hint'>🎯 <b>ตรวจจับวัตถุ</b> — ESPDet-Pico จาก "
+                            gr.HTML(f"<div class='hint'>{ico('scan-search')} <b>ตรวจจับวัตถุ</b> — ESPDet-Pico จาก "
                                     "<a href='https://github.com/espressif/esp-detection' target='_blank'>esp-detection</a> "
                                     "ใช้เวลาหลายสิบนาทีบน T4</div>")
                             det_size = gr.Dropdown(DET_SIZES, value="224x224", label="ขนาดภาพเข้าโมเดล (สูง × กว้าง)")
@@ -255,47 +257,49 @@ def build(env):
                             det_batch = gr.Radio([8, 16, 32, 64], value=32, label="batch")
                             det_pre = gr.Checkbox(True, label="เริ่มจากน้ำหนักของ Espressif (ช่วยมากเมื่อภาพน้อย)")
                         with gr.Row():
-                            start = gr.Button("▶ เริ่มเทรน", variant="primary", size="lg", interactive=False, scale=3)
-                            stop = gr.Button("■ หยุด", variant="stop", size="lg", interactive=False, scale=2)
-                        gr.HTML("<div class='hint'>■ หยุด = จบก่อนกำหนด แล้ว export ผลที่ดีที่สุดตอนนั้นให้ · "
+                            start = gr.Button("เริ่มเทรน", variant="primary", size="lg", interactive=False, scale=3,
+                                              elem_classes="ib ib-play")
+                            stop = gr.Button("หยุด", variant="stop", size="lg", interactive=False, scale=2,
+                                             elem_classes="ib ib-stop")
+                        gr.HTML(f"<div class='hint'>{ico('info')} <b>หยุด</b> = จบก่อนกำหนด แล้ว export ผลที่ดีที่สุดตอนนั้นให้ · "
                                 "ปิดหน้าต่างนี้ได้ การเทรนยังเดินต่อ แต่<b>อย่าปิดแท็บ Colab</b></div>")
                     with gr.Column(scale=7):
                         with gr.Column(elem_classes="card"):
-                            gr.HTML(TH.sec("📈", "ความคืบหน้า"))
+                            gr.HTML(TH.sec("activity", "ความคืบหน้า"))
                             dash = gr.HTML(_dash(S.job))
                             plot = gr.LinePlot(_plot(S.job), x="epoch", y="value", color="series", height=230,
                                                show_label=False, y_lim=[0, 100], x_title="epoch", y_title="%",
                                                color_map={"val accuracy %": TH.BRAND[500], "mAP50 %": TH.BRAND[500],
                                                           "mAP50-95 %": TH.MUTED})
                         with gr.Column(elem_classes="card"):
-                            gr.HTML(TH.sec(">_", "log"))
+                            gr.HTML(TH.sec("terminal", "log"))
                             log = gr.Textbox(show_label=False, lines=14, max_lines=14, autoscroll=True,
                                              interactive=False, elem_id="console")
 
             # ---------------- ③ ผลลัพธ์
-            with gr.Tab("③ ผลลัพธ์", id="result"):
+            with gr.Tab("ผลลัพธ์", id="result"):
                 with gr.Column(elem_classes="card"):
-                    banner = gr.HTML(TH.empty("mascot_think.webp", "ยังไม่มีผล", "เทรนที่ขั้น <b>② เทรน</b> ก่อน "
+                    banner = gr.HTML(TH.empty("mascot_think.webp", "ยังไม่มีผล", "เทรนที่แท็บ <b>เทรน</b> ก่อน "
                                               "แล้วผลกับไฟล์สำหรับบอร์ดจะมาอยู่ที่นี่"))
                 with gr.Row(equal_height=False):
                     with gr.Column(scale=5, elem_classes="card"):
-                        gr.HTML(TH.sec("🏆", "ความแม่นยำ"))
+                        gr.HTML(TH.sec("trophy", "ความแม่นยำ"))
                         res_md = gr.Markdown(elem_classes="metric")
-                        res_file = gr.File(label="⬇️ ไฟล์สำหรับ ESP32-S3", interactive=False, visible=False,
+                        res_file = gr.File(label="ไฟล์สำหรับ ESP32-S3 (ดาวน์โหลด)", interactive=False, visible=False,
                                            elem_classes="download")
                         res_next = gr.HTML()
                     with gr.Column(scale=7, elem_classes="card"):
-                        gr.HTML(TH.sec("🖼️", "กราฟ & ภาพผล"))
+                        gr.HTML(TH.sec("chart-spline", "กราฟ & ภาพผล"))
                         res_gal = gr.Gallery(show_label=False, columns=2, height=520, object_fit="contain", visible=False)
 
             # ---------------- ④ ลองใช้
-            with gr.Tab("④ ลองใช้", id="try"):
+            with gr.Tab("ลองใช้", id="try"):
                 with gr.Row(equal_height=False):
                     with gr.Column(scale=6, elem_classes="card"):
-                        gr.HTML(TH.sec("📷", "ภาพทดสอบ", "อัปโหลด / วาง / เว็บแคม"))
+                        gr.HTML(TH.sec("camera", "ภาพทดสอบ", "อัปโหลด / วาง / เว็บแคม"))
                         img_in = gr.Image(type="pil", show_label=False, sources=["upload", "clipboard", "webcam"], height=380)
                     with gr.Column(scale=6, elem_classes="card"):
-                        gr.HTML(TH.sec("🤖", "โมเดลตอบว่า"))
+                        gr.HTML(TH.sec("bot", "โมเดลตอบว่า"))
                         out_label = gr.Label(num_top_classes=3, show_label=False)
                         out_img = gr.Image(show_label=False, visible=False, height=380)
                         out_md = gr.Markdown(elem_classes="metric")

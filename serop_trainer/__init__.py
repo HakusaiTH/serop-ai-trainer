@@ -56,7 +56,7 @@ def launch(share=False, mount_drive=False, height=1250):
         try:
             from google.colab import output
 
-            print("👇 หน้าต่างเล็กไป? กดลิงก์นี้เปิดเต็มแท็บ (ใช้ได้เฉพาะบัญชีนี้)")
+            print("หน้าต่างเล็กไป? กดลิงก์นี้เปิดเต็มแท็บ (ใช้ได้เฉพาะบัญชีนี้)")
             output.serve_kernel_port_as_window(demo.server_port, anchor_text="เปิด SEROP AI Trainer ในแท็บใหม่")
         except Exception:  # noqa: BLE001 — ไม่ได้อยู่ใน Colab
             pass

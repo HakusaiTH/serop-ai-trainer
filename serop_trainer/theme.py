@@ -4,6 +4,9 @@ import functools
 import html
 from pathlib import Path
 
+from . import icons as IC
+from .icons import svg
+
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
 # สีเดียวกับ 02_Serop_IDE/src/index.css
@@ -170,6 +173,41 @@ footer {{display: none !important}}
 .metric table {{width: 100%}}
 .metric td:last-child, .metric th:last-child {{text-align: right}}
 .download {{border: 2px dashed {BRAND[300]} !important; border-radius: 16px !important; background: {BRAND[50]} !important}}
+
+/* ---- ไอคอน (Lucide ชุดเดียวกับเว็บ SEROP) */
+.ico {{display: inline-block; vertical-align: -0.2em; flex: none}}
+.i {{display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.16em; background-color: currentColor; flex: none}}
+.i.ok, .ico.ok {{color: #16a34a}} .i.warn, .ico.warn {{color: #d97706}} .i.tip, .ico.tip {{color: {BRAND[500]}}}
+.i.bad, .ico.bad {{color: #dc2626}}
+{IC.CSS}
+.spin {{animation: spin 1s linear infinite}}
+@keyframes spin {{to {{transform: rotate(360deg)}}}}
+.sec .n .ico {{width: 15px; height: 15px}}
+.hint .ico {{color: {BRAND[600]}; margin-right: 2px}}
+.empty b .ico {{color: {BRAND[500]}; margin-left: 4px}}
+.state .ico {{width: 14px; height: 14px; margin-right: 4px; vertical-align: -0.15em}}
+.chip .ico {{width: 13px; height: 13px; margin-right: 3px; vertical-align: -0.12em}}
+
+/* ไอคอนในส่วนที่ใส่ HTML ไม่ได้ (แท็บ / ตัวเลือก / ปุ่ม): ::before + mask */
+[role="tab"][data-tab-id]::before, .choice label > span::before, button.ib::before {{content: ""; display: inline-block;
+  width: 18px; height: 18px; margin-right: 8px; vertical-align: -0.22em; background-color: currentColor}}
+[data-tab-id="data"]::before {{{IC.mask("database")}}}
+[data-tab-id="train"]::before {{{IC.mask("cpu")}}}
+[data-tab-id="result"]::before {{{IC.mask("trophy")}}}
+[data-tab-id="try"]::before {{{IC.mask("flask-conical")}}}
+.choice label > span::before {{display: none; color: {BRAND[500]}}}
+.choice label:has(input[value="cls"]) > span::before {{display: inline-block; {IC.mask("tag")}}}
+.choice label:has(input[value="det"]) > span::before {{display: inline-block; {IC.mask("scan-search")}}}
+.choice label:has(input[value="upload"]) > span::before {{display: inline-block; {IC.mask("upload")}}}
+.choice label:has(input[value="drive"]) > span::before {{display: inline-block; {IC.mask("cloud")}}}
+.choice label:has(input[value="demo"]) > span::before {{display: inline-block; {IC.mask("flower-2")}}}
+.choice label.selected > span::before {{color: {BRAND[600]}}}
+button.ib-search::before {{{IC.mask("search")}}}
+button.ib-play::before {{{IC.mask("play")}}}
+button.ib-stop::before {{{IC.mask("square")}}}
+/* ป้าย "แนะนำ" ที่ค่าแนะนำ */
+.rec label:has(input[value="128"]) > span::after {{content: "แนะนำ"; margin-left: 8px; font-size: 11px; font-weight: 600;
+  padding: 1px 8px; border-radius: 999px; background: {BRAND[100]}; color: {BRAND[700]}; vertical-align: 1px}}
 """
 
 # บังคับโหมดสว่างเสมอ (Colab โหมดมืดทำให้ gradio สลับเป็นธีมมืด — ทีมสีส้ม-ขาวจะเพี้ยน)
@@ -184,13 +222,22 @@ JS = """
 
 
 def sec(n, title, note=""):
-    return f"<div class='sec'><span class='n'>{n}</span>{html.escape(title)}" + (f"<small>{html.escape(note)}</small>" if note else "") + "</div>"
+    """หัวการ์ด: n = เลขขั้น หรือชื่อไอคอน Lucide"""
+    mark = svg(n, 15, "white") if isinstance(n, str) and n in IC.ICONS else html.escape(str(n))
+    return (f"<div class='sec'><span class='n'>{mark}</span>{html.escape(title)}"
+            + (f"<small>{html.escape(note)}</small>" if note else "") + "</div>")
+
+
+def ico(name, cls=""):
+    """ไอคอนในข้อความ HTML"""
+    return svg(name, 16, cls=f"ico {cls}".strip())
 
 
 def hero(env):
     gpu = env.get("gpu")
-    chips = [f"<span class='chip ok'>● GPU {html.escape(gpu)}</span>" if gpu else
-             "<span class='chip bad'>● ไม่มี GPU — Runtime → Change runtime type → T4 GPU แล้วรัน cell ใหม่</span>"]
+    chips = [f"<span class='chip ok'>{svg('zap', cls='ico')}GPU {html.escape(gpu)}</span>" if gpu else
+             f"<span class='chip bad'>{svg('triangle-alert', cls='ico')}ไม่มี GPU — Runtime → Change runtime type → "
+             "T4 GPU แล้วรัน cell ใหม่</span>"]
     for k, label in (("torch", "PyTorch"), ("esp_ppq", "ESP-PPQ"), ("ultralytics", "Ultralytics")):
         if env.get(k):
             chips.append(f"<span class='chip'>{label} {html.escape(str(env[k]))}</span>")
@@ -207,19 +254,31 @@ def hero(env):
 </div>"""
 
 
-def empty(mascot, title, text):
-    return (f"<div class='empty'><img src='{img(mascot)}' alt=''><div><b>{html.escape(title)}</b>"
+def empty(mascot, title, text, icon=""):
+    mark = svg(icon, 20, cls="ico") if icon else ""
+    return (f"<div class='empty'><img src='{img(mascot)}' alt=''><div><b>{html.escape(title)}{mark}</b>"
             f"<p>{text}</p></div></div>")
 
 
 def install_card(steps, done=False, error=""):
     """การ์ดความคืบหน้าการติดตั้งใต้ cell (ก่อนหน้าต่าง gradio ขึ้น)"""
+    # อยู่นอก Gradio (ไม่มี CSS ของเรา): ใช้ <svg> ที่ใส่สีเอง
+    def mark(state):
+        if state == "ok":
+            return svg("circle-check", 18, "#16a34a")
+        if state == "run":
+            return svg("loader-circle", 18, BRAND[500], cls="serop-spin")
+        return svg("circle-dashed", 18, "#d6d3d1")
+
     rows = "".join(
         f"<div style='display:flex;gap:10px;align-items:center;padding:3px 0;color:{INK if s[1] else FAINT}'>"
-        f"<span style='width:18px;text-align:center'>{'✅' if s[1] == 'ok' else ('⏳' if s[1] == 'run' else '•')}</span>"
-        f"{html.escape(s[0])}</div>" for s in steps)
-    title = ("❌ ติดตั้งไม่สำเร็จ" if error else "✅ พร้อมใช้งาน — หน้าต่างอยู่ด้านล่าง 👇" if done
-             else "⏳ กำลังติดตั้ง… (ครั้งแรก ~3–5 นาที)")
+        f"{mark(s[1])}{html.escape(s[0])}</div>" for s in steps)
+    if error:
+        title = svg("circle-x", 20, "#dc2626") + "ติดตั้งไม่สำเร็จ"
+    elif done:
+        title = svg("circle-check", 20, "#16a34a") + "พร้อมใช้งาน — หน้าต่างอยู่ด้านล่าง" + svg("chevron-down", 18, BRAND[600])
+    else:
+        title = svg("hourglass", 20, BRAND[600]) + "กำลังติดตั้ง… (ครั้งแรก ~3–5 นาที)"
     err = (f"<pre style='white-space:pre-wrap;background:#fef2f2;color:#b91c1c;padding:10px;border-radius:10px;"
            f"margin-top:8px'>{html.escape(error)}</pre>" if error else "")
     return f"""
@@ -227,9 +286,10 @@ def install_card(steps, done=False, error=""):
   border:1px solid {LINE};border-radius:20px;background:linear-gradient(120deg,#fff 60%,{BRAND[50]});max-width:760px">
   <img src="{img('logo.webp')}" style="height:64px">
   <div style="flex:1;font-size:14px">
-    <div style="font-size:17px;font-weight:600;color:{BRAND[600]};margin-bottom:4px">{title}</div>
+    <div style="font-size:17px;font-weight:600;color:{BRAND[600]};margin-bottom:4px;display:flex;gap:8px;align-items:center">{title}</div>
     {rows}{err}
   </div>
   <img src="{img('mascot_cheer.webp' if done else 'mascot_think.webp')}" style="height:90px">
 </div>
+<style>.serop-spin{{animation:serop-spin 1s linear infinite}}@keyframes serop-spin{{to{{transform:rotate(360deg)}}}}</style>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&display=swap" rel="stylesheet">"""

@@ -10,6 +10,7 @@ import time
 from collections import defaultdict
 
 from .common import SEED, TARGET, WORK, figure, grid, save_fig
+from .icons import TIP, WARN
 
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 
@@ -178,7 +179,7 @@ def train(job, ds, cfg, out_dir):
                     best_acc, best_state = acc, copy.deepcopy(model.state_dict())
         except _Stop:
             state["stopped"] = True
-            job.log("■ หยุดตามที่สั่ง — ใช้ผลที่ดีที่สุดจนถึงตอนนี้")
+            job.log("[หยุด] หยุดตามที่สั่ง — ใช้ผลที่ดีที่สุดจนถึงตอนนี้")
         if best_state is not None:
             model.load_state_dict(best_state)
         return best_acc
@@ -251,9 +252,9 @@ def train(job, ds, cfg, out_dir):
 
     tips = []
     if float_acc - int8_acc > 0.05:
-        tips.append("⚠️ int8 ตกเกิน 5%: ลองติ๊ก **ปรับ quantization ละเอียด (TQT)**, เพิ่มภาพ หรือเพิ่มขนาดภาพ")
+        tips.append(f"{WARN} int8 ตกเกิน 5%: ลองติ๊ก **ปรับ quantization ละเอียด (TQT)**, เพิ่มภาพ หรือเพิ่มขนาดภาพ")
     if float_acc < 0.8:
-        tips.append("💡 ความแม่นต่ำ: เพิ่มภาพแต่ละคลาส (หลายมุม/ระยะ/แสง) หรือเพิ่มรอบ fine-tune")
+        tips.append(f"{TIP} ความแม่นต่ำ: เพิ่มภาพแต่ละคลาส (หลายมุม/ระยะ/แสง) หรือเพิ่มรอบ fine-tune")
     info = (f"task=classification\nclasses={classes}\nimg_size={img_size}\ntarget={TARGET}\n"
             f"float_acc={float_acc:.4f}\nint8_acc={int8_acc:.4f}\ntrain={len(train_ds)} val={len(val_ds)}\n")
     summary = (f"### จำแนกภาพ — {n_cls} คลาส, ภาพ {img_size}×{img_size}\n"

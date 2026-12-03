@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .common import SEED, WORK, grid, pil_font
+from .icons import OK, TIP, WARN
 
 IMG_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 BACKGROUND = {"empty", "none", "background", "nothing", "bg"}
@@ -87,14 +88,14 @@ def prepare_cls(zips, demo, log):
         files = sorted(f for f in (root / c).iterdir() if f.suffix.lower() in IMG_EXT)
         rows.append(f"| {c} | {len(files)} |")
         if len(files) < 30:
-            warn.append(f"⚠️ **{c}** มีแค่ {len(files)} ภาพ — ควรมี 80–200 ภาพ หลายมุม หลายระยะ หลายแสง")
+            warn.append(f"{WARN} **{c}** มีแค่ {len(files)} ภาพ — ควรมี 80–200 ภาพ หลายมุม หลายระยะ หลายแสง")
         pick = random.Random(SEED).sample(files, min(6, len(files)))
         previews.append((grid([Image.open(f).convert("RGB") for f in pick], 3, WORK / "preview" / f"cls_{len(previews)}.jpg",
                               cell=160), f"{c} ({len(files)} ภาพ)"))
     if not demo and not any(c.lower() in BACKGROUND for c in classes):
-        warn.append("⚠️ ไม่มีคลาส **empty** (ไม่มีวัตถุ): ตอนส่องฉากว่าง โมเดลจะเดาเป็นคลาสใดคลาสหนึ่งเสมอ — "
+        warn.append(f"{WARN} ไม่มีคลาส **empty** (ไม่มีวัตถุ): ตอนส่องฉากว่าง โมเดลจะเดาเป็นคลาสใดคลาสหนึ่งเสมอ — "
                     "แนะนำเก็บคลาส `empty` 100–200 ภาพ (ฉากว่าง พื้นหลังต่าง ๆ ของอื่นที่ไม่ใช่เป้าหมาย) แล้วอัปโหลด zip นั้นเพิ่ม")
-    summary = (f"### ✅ จำแนกภาพ — {len(classes)} คลาส\n| คลาส | ภาพ |\n|---|---|\n" + "\n".join(rows)
+    summary = (f"### {OK} จำแนกภาพ — {len(classes)} คลาส\n| คลาส | ภาพ |\n|---|---|\n" + "\n".join(rows)
                + ("\n\n" + "\n\n".join(warn) if warn else ""))
     log(f"{len(classes)} คลาส: {classes}")
     return Dataset("cls", classes, root=root, summary=summary, previews=previews, demo=demo)
@@ -204,11 +205,11 @@ def prepare_det(zips, log):
     n_val = len(list((det_dir / "images" / "val").iterdir()))
     warn = []
     if n_train < 60:
-        warn.append("⚠️ ภาพน้อย: ควรมี 100+ ภาพ หลายมุม หลายระยะ หลายแสง (เปิด 'เริ่มจากน้ำหนักของ Espressif' ไว้)")
+        warn.append(f"{WARN} ภาพน้อย: ควรมี 100+ ภาพ หลายมุม หลายระยะ หลายแสง (เปิด 'เริ่มจากน้ำหนักของ Espressif' ไว้)")
     if empty == 0:
-        warn.append("💡 ใส่ภาพที่ไม่มีวัตถุ (ฉากว่าง) ไว้บ้าง ช่วยลดการเจอผิด — ส่งออกแบบติ๊ก 'ใส่ภาพที่ไม่มีกรอบด้วย'")
+        warn.append(f"{TIP} ใส่ภาพที่ไม่มีวัตถุ (ฉากว่าง) ไว้บ้าง ช่วยลดการเจอผิด — ส่งออกแบบติ๊ก 'ใส่ภาพที่ไม่มีกรอบด้วย'")
     rows = "\n".join(f"| {c} | {cnt[i]} |" for i, c in enumerate(classes))
-    summary = (f"### ✅ ตรวจจับวัตถุ — {len(classes)} คลาส\nภาพ train **{n_train}** · val **{n_val}** · "
+    summary = (f"### {OK} ตรวจจับวัตถุ — {len(classes)} คลาส\nภาพ train **{n_train}** · val **{n_val}** · "
                f"ภาพไม่มีกรอบ (พื้นหลัง) **{empty}**\n\n| คลาส | กรอบ |\n|---|---|\n{rows}"
                + ("\n\n" + "\n\n".join(warn) if warn else ""))
     sample = random.Random(SEED).sample(sorted((det_dir / "images" / "train").iterdir()), min(12, n_train))

@@ -1,0 +1,52 @@
+# SEROP AI Trainer
+
+เทรนโมเดล AI สำหรับ **SEROP ESP-AI** (ESP32-S3 CAM) ใน Google Colab — **cell เดียว** ติดตั้งทุกอย่างแล้วเปิดหน้าต่าง GUI ให้ใช้ได้ทันที ไม่ต้องแก้โค้ด
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/HakusaiTH/serop-ai-trainer/blob/main/SEROP_AI_Trainer.ipynb)
+
+## วิธีใช้
+
+1. กดปุ่ม **Open in Colab** ด้านบน (โน้ตบุ๊กตั้งให้ใช้ **T4 GPU** อยู่แล้ว — ถ้าไม่ใช่: Runtime → Change runtime type → T4 GPU)
+2. กด ▶ ที่ cell เดียวของโน้ตบุ๊ก → รอติดตั้ง ~3–5 นาที (ครั้งแรกของ session) → หน้าต่างขึ้นใต้ cell
+   - หน้าต่างเล็กไป: กดลิงก์ **เปิด SEROP AI Trainer ในแท็บใหม่** ใต้หน้าต่าง
+   - ติ๊ก `MOUNT_DRIVE` ก่อนกด ▶ ถ้าจะอ่าน zip จาก Google Drive และเก็บสำเนาโมเดลไว้ใน `MyDrive/serop_models/`
+3. ทำตามแท็บในหน้าต่าง:
+
+| แท็บ | ทำอะไร |
+|---|---|
+| **① ข้อมูล** | เลือกงาน → อัปโหลด zip ที่ส่งออกจาก **SEROP AI Studio** → **เตรียมข้อมูล** (ดูจำนวนภาพต่อคลาส + ภาพตัวอย่าง + คำเตือน) |
+| **② เทรน** | ตั้งค่า (มีค่าแนะนำให้แล้ว) → **▶ เริ่มเทรน** → ดูความคืบหน้า กราฟ และ log สด; **■ หยุด** = จบก่อนกำหนดแล้วใช้ผลที่ดีที่สุดตอนนั้น |
+| **③ ผลลัพธ์ & ดาวน์โหลด** | ความแม่นยำ (float32 บน PC เทียบ int8 บนบอร์ด), ตารางสับสน/กราฟ, ดาวน์โหลด `esp_model_cls.zip` หรือ `esp_model_det.zip` |
+| **④ ลองกับภาพ** | อัปโหลด/วาง/ถ่ายภาพจากเว็บแคม แล้วดูว่าโมเดลตอบอะไร |
+
+4. แตก zip ไว้ที่ `02_Software/01_ESP/02_ESP-AI/main/model/` (ได้ `cls/` หรือ `det/`) → `idf.py build flash` → เลือกโหมดในแอป SEROP AI Studio
+
+## งานที่เทรนได้
+
+| งาน | โมเดลตอบอะไร | zip จาก SEROP AI Studio | โมเดล | บนบอร์ด |
+|---|---|---|---|---|
+| **จำแนกภาพ** (classification) | ทั้งภาพเป็นคลาสอะไร | `dataset.zip` (ส่งออก → Classification) | MobileNetV2 | ~130 ms ที่ 128×128 |
+| **ตรวจจับวัตถุ** (detection) | มีวัตถุอะไร อยู่ตรงไหน | `yolo.zip` (ส่งออก → Detection) | ESPDet-Pico ([esp-detection](https://github.com/espressif/esp-detection)) | ~130 ms ที่ 224×224 |
+
+- หลาย zip รวมกันได้ — คลาสชื่อเดียวกันรวมเป็นคลาสเดียว
+- จำแนกภาพมี **ชุดตัวอย่าง (ดอกไม้)** ไว้ลองระบบโดยไม่ต้องมี dataset
+- โมเดลถูก quantize เป็น int8 (`.espdl`) ด้วย [ESP-PPQ](https://github.com/espressif/esp-ppq) พร้อมฝังค่าทดสอบ → firmware รัน self-test ตอนโหลดโมเดลเพื่อยืนยันว่าผลบนบอร์ดตรงกับ PC
+
+## โครงสร้าง
+
+| ไฟล์ | หน้าที่ |
+|---|---|
+| `SEROP_AI_Trainer.ipynb` | โน้ตบุ๊ก cell เดียว: clone repo นี้ → `serop_trainer.launch()` |
+| `serop_trainer/setup_env.py` | ติดตั้ง gradio, esp-ppq, esp-detection, ultralytics, onnx, ฟอนต์ไทย (ข้ามถ้าติดตั้งแล้วใน session) |
+| `serop_trainer/ui.py` | หน้าต่าง GUI (Gradio) |
+| `serop_trainer/data.py` | แตก zip + รวมหลาย zip + แบ่ง train/val + ภาพตัวอย่าง |
+| `serop_trainer/cls.py` | จำแนกภาพ: เทรน 2 ขั้น → quantize → ทดสอบ int8 |
+| `serop_trainer/det.py` | ตรวจจับวัตถุ: เทรน ESPDet-Pico → ONNX → quantize → เทียบ int8 |
+| `serop_trainer/common.py` | งานเบื้องหลัง (thread) + log + วาดภาพ |
+| `legacy/train_esp_model.ipynb` | โน้ตบุ๊กแบบหลาย cell รุ่นเดิม (เก็บไว้อ้างอิง) |
+
+การเทรนรันใน thread เบื้องหลัง — ปิด/เปิดหน้าต่างใหม่ระหว่างเทรนได้ (แต่อย่าปิดแท็บ Colab) รัน cell ซ้ำ = ดึงโค้ดล่าสุดแล้วเปิดหน้าต่างใหม่
+
+### สิ่งที่ต้องตรงกับ firmware
+- จำแนกภาพ: ตัดกลางเป็นจัตุรัส → ย่อแบบ nearest → normalize ImageNet (`MEAN/STD` ใน `cls.py` = `main/classifier.cpp`)
+- ตรวจจับวัตถุ: letterbox ขอบเทา 114, RGB ÷ 255, output 6 ตัว `box0..2 / score0..2` (= `ESPDetPostProcessor` ของ ESP-DL)

@@ -30,9 +30,11 @@ DET_SIZES = [("224 × 224 — มาตรฐาน esp-detection (~130 ms) · �
 NEXT_STEPS = """
 <div class='hint' style='font-size:14px;line-height:1.7'>
 {icon}<b>นำไปใช้กับบอร์ด</b><br>
-1. ดาวน์โหลด zip ด้านบน → แตกไว้ที่ <code>02_Software/01_ESP/02_ESP-AI/main/model/</code> (ได้โฟลเดอร์ <code>{kind}/</code> มี <code>model.espdl</code> + <code>labels.txt</code>)<br>
-2. <code>idf.py build flash</code> → เปิด SEROP AI Studio เลือกโหมดที่หน้า <b>กล้อง</b> (ฝังจำแนกภาพ + ตรวจจับพร้อมกันได้)<br>
-3. ตอนบอร์ดโหลดโมเดลจะรัน self-test เทียบกับผลบน PC — ดูผลที่การ์ด <b>บอร์ด</b> ในแอป{drive}
+1. กดดาวน์โหลด zip ด้านบนลงเครื่อง (<b>ไม่ต้องแตก zip</b>)<br>
+2. เสียบบอร์ด ESP-AI ทาง USB → เปิด <a href='https://serop-ide.web.app/#/ai' target='_blank'>SeRop IDE › AI Studio</a> (Chrome/Edge) → <b>เชื่อมต่อ</b>
+   → แท็บ <b>ใส่โมเดล</b> → ลาก zip มาวาง → <b>เขียนลงบอร์ด</b> (~10–30 วินาที ไม่ต้อง build/flash firmware)<br>
+3. บอร์ดตรวจ crc รัน self-test เทียบกับผลบน PC แล้วสลับไปโหมด{kind_name}ให้เอง — ดูผลสดที่แท็บ <b>กล้อง</b>
+   แล้วเขียนโปรแกรมหุ่นด้วยบล็อก <b>กล้อง AI</b>{drive}
 </div>"""
 
 
@@ -179,7 +181,7 @@ def on_tick(seen):
                               f"ใช้เวลา {elapsed(job.t0, job.t1)} · ได้ไฟล์ <b>{Path(r['zip']).name}</b> พร้อมใส่บอร์ด · "
                               "ลองโมเดลกับภาพของเราได้ที่แท็บ <b>ลองใช้</b>", icon="party-popper")
             drive = f"<br>{ico('cloud')} สำเนาใน Google Drive: <code>{html.escape(r['drive'])}</code>" if r.get("drive") else ""
-            res_md, res_next = r["summary"], NEXT_STEPS.format(kind=r["kind"], drive=drive, icon=ico("cpu"))
+            res_md, res_next = r["summary"], NEXT_STEPS.format(kind_name="จำแนกภาพ" if r["kind"] == "cls" else "ตรวจจับวัตถุ", drive=drive, icon=ico("cpu"))
             res_file, res_gal = gr.update(value=r["zip"], visible=True), gr.update(value=r["images"], visible=True)
             tabs = gr.Tabs(selected="result")
         else:

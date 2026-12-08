@@ -21,7 +21,10 @@
 | **ผลลัพธ์** | ความแม่นยำ (float32 บน PC เทียบ int8 บนบอร์ด), ตารางสับสน/กราฟ, ดาวน์โหลด `esp_model_cls.zip` หรือ `esp_model_det.zip` |
 | **ลองใช้** | อัปโหลด/วาง/ถ่ายภาพจากเว็บแคม แล้วดูว่าโมเดลตอบอะไร |
 
-4. แตก zip ไว้ที่ `02_Software/01_ESP/02_ESP-AI/main/model/` (ได้ `cls/` หรือ `det/`) → `idf.py build flash` → เลือกโหมดในแอป SEROP AI Studio
+4. ใส่โมเดลลงบอร์ดจากหน้าเว็บ: เสียบบอร์ด ESP-AI ทาง USB → [SeRop IDE › AI Studio](https://serop-ide.web.app/#/ai) (Chrome/Edge) → **เชื่อมต่อ** → แท็บ **ใส่โมเดล** → ลาก `esp_model_cls.zip` / `esp_model_det.zip` มาวาง (ไม่ต้องแตก zip) → **เขียนลงบอร์ด**
+   - ไม่ต้อง build หรือ flash firmware ใหม่ — บอร์ดเก็บโมเดลใน partition `models` ตรวจ crc แล้วสลับไปโหมดนั้นเอง
+   - ครั้งแรกครั้งเดียว: บอร์ดต้องเป็น firmware ESP-AI 0.8.0 ขึ้นไป (`idf.py flash` เขียน partition table ที่มีที่เก็บโมเดล)
+   - บอร์ด flash 8 MB เก็บจำแนกภาพ (~2.4 MB) กับตรวจจับ (~0.7 MB) พร้อมกันไม่พอ — หน้าเว็บถามก่อนลบอีกตัว; บอร์ด 16 MB เก็บได้ทั้งคู่
 
 ## งานที่เทรนได้
 
